@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - {{ site_title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink-50: #fdf2f8; --pink-100: #fce7f3; --pink-200: #fbcfe8;
+            --pink-300: #f9a8d4; --pink-400: #f472b6; --pink-500: #ec4899;
+            --green-50: #f0fdf4; --green-100: #dcfce7; --green-500: #22c55e;
+            --blue-50: #eff6ff; --blue-500: #3b82f6;
+            --purple-50: #faf5ff; --purple-500: #8b5cf6;
+            --amber-50: #fffbeb; --amber-500: #f59e0b;
+            --red-50: #fef2f2; --red-500: #ef4444;
+            --stone-50: #fafaf9; --stone-100: #f5f5f4; --stone-200: #e7e5e4;
+            --stone-300: #d6d3d1; --stone-400: #a8a29e; --stone-500: #78716c;
+            --stone-600: #57534e; --stone-700: #44403c; --stone-800: #292524;
+            --radius: 12px; --radius-lg: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Noto Sans SC', sans-serif; background: var(--stone-50); color: var(--stone-700); }
+
+        /* ── Header ── */
+        .admin-header {
+            background: white; border-bottom: 1px solid var(--stone-200);
+            padding: 14px 28px; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 100;
+        }
+        .admin-header .logo { font-size: 1.05rem; font-weight: 600; color: var(--stone-800); }
+        .admin-header .logo span { color: var(--pink-400); }
+        .admin-header .actions { display: flex; gap: 10px; align-items: center; }
+        .admin-header a { padding: 7px 14px; border-radius: 8px; font-size: 0.82rem; text-decoration: none; transition: all 0.2s; }
+        .link-home { color: var(--stone-500); } .link-home:hover { color: var(--pink-400); background: var(--pink-50); }
+        .link-logout { color: var(--red-500); } .link-logout:hover { background: var(--red-50); }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+        /* ── Flash ── */
+        .flash { padding: 10px 18px; border-radius: var(--radius); margin-bottom: 14px; font-size: 0.88rem; }
+        .flash.success { background: var(--green-50); color: #15803d; border: 1px solid var(--green-100); }
+        .flash.error { background: var(--red-50); color: #dc2626; border: 1px solid #fecaca; }
+
+        /* ── Stats ── */
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 18px; border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .stat-card .stat-icon { font-size: 1.5rem; margin-bottom: 4px; }
+        .stat-card .stat-num { font-size: 1.8rem; font-weight: 700; }
+        .stat-card .stat-label { font-size: 0.78rem; color: var(--stone-400); }
+        .stat-pink .stat-num { color: var(--pink-500); }
+        .stat-blue .stat-num { color: var(--blue-500); }
+        .stat-purple .stat-num { color: var(--purple-500); }
+        .stat-amber .stat-num { color: var(--amber-500); }
+        .stat-green .stat-num { color: var(--green-500); }
+
+        /* ── Tabs ── */
+        .tabs { display: flex; gap: 3px; margin-bottom: 20px; background: white; padding: 3px; border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.04); flex-wrap: wrap; }
+        .tab-btn {
+            flex: 1; min-width: fit-content; padding: 9px 14px; border: none; background: none;
+            font-family: inherit; font-size: 0.82rem; color: var(--stone-500);
+            border-radius: 8px; cursor: pointer; transition: all 0.2s; font-weight: 500;
+            white-space: nowrap;
+        }
+        .tab-btn.active { background: var(--pink-50); color: var(--pink-500); }
+        .tab-btn:hover:not(.active) { color: var(--stone-700); background: var(--stone-50); }
+        .tab-panel { display: none; } .tab-panel.active { display: block; }
+
+        /* ── Upload ── */
+        .upload-area {
+            background: white; border: 2px dashed var(--stone-200); border-radius: var(--radius-lg);
+            padding: 36px; text-align: center; transition: all 0.3s; cursor: pointer;
+        }
+        .upload-area:hover, .upload-area.dragover { border-color: var(--pink-300); background: var(--pink-50); }
+        .upload-area .upload-icon { font-size: 42px; margin-bottom: 10px; opacity: 0.6; }
+        .upload-area h3 { font-size: 1rem; color: var(--stone-600); margin-bottom: 4px; }
+        .upload-area p { color: var(--stone-400); font-size: 0.82rem; }
+        .upload-area input[type="file"] { display: none; }
+        .upload-meta { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .upload-meta .full { grid-column: 1 / -1; }
+        .upload-meta input, .upload-meta textarea, .upload-meta select {
+            width: 100%; padding: 9px 12px; border: 2px solid var(--stone-200);
+            border-radius: 10px; font-family: inherit; font-size: 0.88rem; outline: none; transition: border-color 0.2s;
+        }
+        .upload-meta input:focus, .upload-meta textarea:focus, .upload-meta select:focus { border-color: var(--pink-300); }
+        .upload-meta textarea { resize: vertical; min-height: 50px; }
+        .upload-meta label { display: block; font-size: 0.78rem; color: var(--stone-400); margin-bottom: 3px; font-weight: 500; text-align: left; }
+        .btn-upload {
+            margin-top: 16px; padding: 12px 36px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, var(--pink-400), var(--pink-500));
+            color: white; font-family: inherit; font-size: 0.95rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-upload:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(236,72,153,0.3); }
+        .btn-upload:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .preview-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin-top: 12px; }
+        .preview-item { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: var(--stone-100); }
+        .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .preview-item .remove { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; color: white; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        /* ── Photo Grid ── */
+        .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .photo-item { background: white; border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: all 0.3s; }
+        .photo-item:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .photo-item .thumb { position: relative; width: 100%; padding-bottom: 100%; overflow: hidden; background: var(--stone-100); }
+        .photo-item .thumb img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+        .photo-item .fav-star { position: absolute; top: 6px; right: 6px; font-size: 14px; background: rgba(255,255,255,0.9); width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .photo-item .meta { padding: 12px; }
+        .photo-item .meta .title { font-weight: 500; font-size: 0.85rem; color: var(--stone-800); margin-bottom: 3px; }
+        .photo-item .meta .desc { font-size: 0.75rem; color: var(--stone-400); margin-bottom: 6px; }
+        .photo-item .meta .actions { display: flex; gap: 6px; }
+        .btn-sm { padding: 5px 10px; border: none; border-radius: 8px; font-size: 0.78rem; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+        .btn-edit { background: var(--stone-100); color: var(--stone-600); } .btn-edit:hover { background: var(--stone-200); }
+        .btn-del { background: var(--red-50); color: var(--red-500); } .btn-del:hover { background: #fee2e2; }
+
+        /* ── Cards ── */
+        .card { background: white; border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 16px; }
+        .card h3 { font-size: 1rem; margin-bottom: 16px; color: var(--stone-800); }
+        .card .form-group { margin-bottom: 14px; }
+        .card .form-group label { display: block; font-size: 0.82rem; color: var(--stone-500); margin-bottom: 4px; font-weight: 500; }
+        .card input[type="text"], .card input[type="password"], .card input[type="url"],
+        .card textarea, .card select {
+            width: 100%; max-width: 480px; padding: 9px 12px; border: 2px solid var(--stone-200);
+            border-radius: 10px; font-family: inherit; font-size: 0.88rem; outline: none; transition: border-color 0.2s;
+        }
+        .card input:focus, .card textarea:focus { border-color: var(--pink-300); }
+        .card textarea { resize: vertical; min-height: 60px; max-width: 100%; }
+        .card .hint { font-size: 0.72rem; color: var(--stone-400); margin-top: 3px; }
+        .card .divider-line { height: 1px; background: var(--stone-200); margin: 20px 0; }
+        .card .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .card .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--pink-500); }
+
+        /* ── Inline form ── */
+        .inline-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+        .inline-form .fg { display: flex; flex-direction: column; }
+        .inline-form .fg label { font-size: 0.78rem; color: var(--stone-400); margin-bottom: 3px; font-weight: 500; }
+        .inline-form input { padding: 8px 12px; border: 2px solid var(--stone-200); border-radius: 10px; font-family: inherit; font-size: 0.85rem; outline: none; }
+        .inline-form input:focus { border-color: var(--pink-300); }
+
+        /* ── Buttons ── */
+        .btn-primary {
+            padding: 10px 24px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, var(--pink-400), var(--pink-500));
+            color: white; font-family: inherit; font-size: 0.88rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-secondary { padding: 8px 16px; border: 2px solid var(--stone-200); background: white; border-radius: 10px; font-family: inherit; font-size: 0.85rem; cursor: pointer; color: var(--stone-600); transition: all 0.2s; }
+        .btn-secondary:hover { border-color: var(--stone-300); }
+        .btn-danger { padding: 6px 14px; border: none; border-radius: 8px; background: var(--red-50); color: var(--red-500); font-family: inherit; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-sm-activate { padding: 5px 12px; border: none; border-radius: 8px; background: var(--green-50); color: var(--green-500); font-size: 0.78rem; font-family: inherit; cursor: pointer; }
+        .btn-sm-activate:hover { background: var(--green-100); }
+
+        /* ── Album list ── */
+        .album-list { display: flex; flex-direction: column; gap: 8px; }
+        .album-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--stone-50); border-radius: 10px; }
+        .album-row .album-name { font-weight: 500; font-size: 0.9rem; flex: 1; }
+        .album-row .album-desc { font-size: 0.8rem; color: var(--stone-400); flex: 2; }
+
+        /* ── Guestbook list ── */
+        .gb-list { display: flex; flex-direction: column; gap: 8px; }
+        .gb-row-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--stone-50); border-radius: 10px; }
+        .gb-row-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
+        .gb-row-content { flex: 1; }
+        .gb-row-nick { font-weight: 500; font-size: 0.85rem; }
+        .gb-row-msg { font-size: 0.85rem; color: var(--stone-600); margin-top: 2px; }
+        .gb-row-time { font-size: 0.72rem; color: var(--stone-400); margin-top: 4px; }
+        .gb-row-actions { display: flex; align-items: center; }
+
+        /* ── Mood list ── */
+        .mood-list { display: flex; flex-direction: column; gap: 6px; }
+        .mood-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--stone-50); border-radius: 10px; }
+        .mood-row .mood-emoji { font-size: 1.3rem; }
+        .mood-row .mood-text { flex: 1; font-size: 0.88rem; }
+        .mood-row .mood-active { font-size: 0.72rem; color: var(--green-500); font-weight: 500; }
+        .mood-row .mood-actions { display: flex; gap: 6px; }
+
+        /* ── Modal ── */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: var(--radius-lg); padding: 28px; width: 90%; max-width: 480px; max-height: 85vh; overflow-y: auto; }
+        .modal h2 { font-size: 1.1rem; margin-bottom: 18px; color: var(--stone-800); }
+        .modal .form-group { margin-bottom: 14px; }
+        .modal .form-group label { display: block; font-size: 0.82rem; color: var(--stone-500); margin-bottom: 4px; font-weight: 500; }
+        .modal input[type="text"], .modal textarea, .modal select {
+            width: 100%; padding: 9px 12px; border: 2px solid var(--stone-200);
+            border-radius: 10px; font-family: inherit; font-size: 0.88rem; outline: none; transition: border-color 0.2s;
+        }
+        .modal input:focus, .modal textarea:focus { border-color: var(--pink-300); }
+        .modal textarea { resize: vertical; min-height: 60px; }
+        .modal .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .modal .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--pink-500); }
+        .modal .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .container { padding: 12px; }
+            .admin-header { padding: 10px 14px; }
+            .upload-meta { grid-template-columns: 1fr; }
+            .photo-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stats { grid-template-columns: repeat(3, 1fr); }
+            .tabs { gap: 2px; }
+            .tab-btn { padding: 7px 10px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="admin-header">
+    <div class="logo">🔧 <span>{{ cat_name }}</span> 管理后台</div>
+    <div class="actions">
+        <a href="{{ url_for('index') }}" class="link-home">👁 前台</a>
+        <a href="{{ url_for('admin_logout') }}" class="link-logout">退出</a>
+    </div>
+</header>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">{{ '✅' if cat == 'success' else '⚠️' }} {{ msg }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card stat-pink"><div class="stat-icon">📷</div><div class="stat-num">{{ total }}</div><div class="stat-label">照片</div></div>
+        <div class="stat-card stat-amber"><div class="stat-icon">⭐</div><div class="stat-num">{{ favorites }}</div><div class="stat-label">精选</div></div>
+        <div class="stat-card stat-blue"><div class="stat-icon">👀</div><div class="stat-num">{{ total_visits }}</div><div class="stat-label">访问</div></div>
+        <div class="stat-card stat-purple"><div class="stat-icon">👤</div><div class="stat-num">{{ unique_visitors }}</div><div class="stat-label">访客</div></div>
+        <div class="stat-card stat-green"><div class="stat-icon">💖</div><div class="stat-num">{{ total_reactions }}</div><div class="stat-label">反应</div></div>
+        <div class="stat-card"><div class="stat-icon">💌</div><div class="stat-num">{{ total_guestbook }}</div><div class="stat-label">留言</div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('upload')">📤 上传</button>
+        <button class="tab-btn" onclick="switchTab('manage')">🖼 照片</button>
+        <button class="tab-btn" onclick="switchTab('albums')">📁 相册</button>
+        <button class="tab-btn" onclick="switchTab('profile')">🐱 档案</button>
+        <button class="tab-btn" onclick="switchTab('mood')">😸 心情</button>
+        <button class="tab-btn" onclick="switchTab('guestbook')">💌 留言</button>
+        <button class="tab-btn" onclick="switchTab('settings')">⚙️ 设置</button>
+    </div>
+
+    <!-- Tab: Upload -->
+    <div class="tab-panel active" id="tab-upload">
+        <form id="uploadForm" method="POST" action="{{ url_for('admin_upload') }}" enctype="multipart/form-data">
+            <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📸</div>
+                <h3>拖拽照片到这里上传</h3>
+                <p>支持 JPG、PNG、GIF、WebP · 最大 16MB · 可多选</p>
+                <input type="file" id="fileInput" name="photos" multiple accept="image/*">
+            </div>
+            <div class="preview-list" id="previewList"></div>
+            <div class="upload-meta" id="uploadMeta" style="display:none">
+                <div>
+                    <label>标题</label>
+                    <input type="text" name="title" placeholder="给照片起个名字~">
+                </div>
+                <div>
+                    <label>所属相册</label>
+                    <select name="album_id">
+                        <option value="0">未分类</option>
+                        {% for album in albums %}
+                        <option value="{{ album.id }}">{{ album.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>标签（逗号分隔）</label>
+                    <input type="text" name="tags" placeholder="可爱, 睡觉, 玩耍">
+                </div>
+                <div class="full">
+                    <label>描述</label>
+                    <textarea name="description" placeholder="写点关于照片的话~"></textarea>
+                </div>
+            </div>
+            <div style="text-align:center">
+                <button type="submit" class="btn-upload" id="uploadBtn" disabled>开始上传</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tab: Manage Photos -->
+    <div class="tab-panel" id="tab-manage">
+        {% if photos %}
+        <div class="photo-grid">
+            {% for photo in photos %}
+            <div class="photo-item">
+                <div class="thumb">
+                    <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" alt="{{ photo.title }}" loading="lazy">
+                    {% if photo.is_favorite %}<div class="fav-star">⭐</div>{% endif %}
+                </div>
+                <div class="meta">
+                    <div class="title">{{ photo.title or '未命名' }}</div>
+                    {% if photo.description %}<div class="desc">{{ photo.description[:40] }}{% if photo.description|length > 40 %}...{% endif %}</div>{% endif %}
+                    <div class="actions">
+                        <button class="btn-sm btn-edit" onclick='editPhoto({{ photo.id }}, {{ photo.title|tojson }}, {{ photo.description|tojson }}, {{ photo.tags|tojson }}, {{ photo.is_favorite }}, {{ photo.sort_order }}, {{ photo.album_id or 0 }})'>✏️</button>
+                        <form method="POST" action="{{ url_for('admin_delete_photo', photo_id=photo.id) }}" style="display:inline" onsubmit="return confirm('确定删除？')">
+                            <button type="submit" class="btn-sm btn-del">🗑</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:50px;color:var(--stone-400)">
+            <div style="font-size:42px;margin-bottom:10px">📷</div>
+            <p>还没有照片</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Albums -->
+    <div class="tab-panel" id="tab-albums">
+        <div class="card">
+            <h3>📁 创建新相册</h3>
+            <form method="POST" action="{{ url_for('admin_create_album') }}" class="inline-form">
+                <div class="fg">
+                    <label>相册名称</label>
+                    <input type="text" name="name" placeholder="例如：日常、睡姿大赏" required style="width:200px">
+                </div>
+                <div class="fg">
+                    <label>描述（可选）</label>
+                    <input type="text" name="description" placeholder="这个相册是关于..." style="width:280px">
+                </div>
+                <button type="submit" class="btn-primary">创建相册</button>
+            </form>
+        </div>
+        {% if albums %}
+        <div class="card">
+            <h3>📂 已有相册</h3>
+            <div class="album-list">
+                {% for album in albums %}
+                <div class="album-row">
+                    <span class="album-name">📁 {{ album.name }}</span>
+                    <span class="album-desc">{{ album.description or '无描述' }}</span>
+                    <form method="POST" action="{{ url_for('admin_delete_album', album_id=album.id) }}" onsubmit="return confirm('删除相册后照片会变为未分类，确定？')">
+                        <button type="submit" class="btn-danger">删除</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Cat Profile -->
+    <div class="tab-panel" id="tab-profile">
+        <div class="card">
+            <h3>🐱 {{ cat_name }}的档案</h3>
+            <form method="POST" action="{{ url_for('admin_update_profile') }}">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group"><label>名字</label><input type="text" name="name" value="{{ profile.name if profile else '' }}"></div>
+                    <div class="form-group"><label>昵称</label><input type="text" name="nickname" value="{{ profile.nickname if profile else '' }}"></div>
+                    <div class="form-group"><label>品种</label><input type="text" name="breed" value="{{ profile.breed if profile else '' }}" placeholder="例如：英短、布偶"></div>
+                    <div class="form-group"><label>生日</label><input type="text" name="birthday" value="{{ profile.birthday if profile else '' }}" placeholder="例如：2023-06-01"></div>
+                    <div class="form-group"><label>性别</label><input type="text" name="gender" value="{{ profile.gender if profile else '' }}" placeholder="公/母"></div>
+                    <div class="form-group"><label>毛色</label><input type="text" name="color" value="{{ profile.color if profile else '' }}" placeholder="例如：橘白"></div>
+                </div>
+                <div class="form-group"><label>性格</label><input type="text" name="personality" value="{{ profile.personality if profile else '' }}" placeholder="温柔、粘人、爱撒娇"></div>
+                <div class="form-group"><label>💚 喜欢</label><input type="text" name="likes" value="{{ profile.likes if profile else '' }}" placeholder="被摸头、小鱼干、晒太阳"></div>
+                <div class="form-group"><label>💔 不喜欢</label><input type="text" name="dislikes" value="{{ profile.dislikes if profile else '' }}" placeholder="洗澡、剪指甲"></div>
+                <div class="form-group"><label>自我介绍</label><textarea name="bio" placeholder="我是世界上最可爱的小猫咪~">{{ profile.bio if profile else '' }}</textarea></div>
+                <div class="form-group"><label>趣事（每行一条）</label><textarea name="fun_facts" placeholder="第一次看到雪时吓了一跳&#10;最喜欢钻纸箱">{{ profile.fun_facts if profile else '' }}</textarea></div>
+                <button type="submit" class="btn-primary">保存档案</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tab: Mood -->
+    <div class="tab-panel" id="tab-mood">
+        <div class="card">
+            <h3>😸 添加新心情</h3>
+            <form method="POST" action="{{ url_for('admin_add_mood') }}" class="inline-form">
+                <div class="fg">
+                    <label>表情</label>
+                    <input type="text" name="emoji" placeholder="😸" style="width:80px" required>
+                </div>
+                <div class="fg">
+                    <label>心情文字</label>
+                    <input type="text" name="text" placeholder="正在打盹~" style="width:240px" required>
+                </div>
+                <button type="submit" class="btn-primary">添加并激活</button>
+            </form>
+        </div>
+        {% if moods %}
+        <div class="card">
+            <h3>📋 心情列表</h3>
+            <div class="mood-list">
+                {% for m in moods %}
+                <div class="mood-row">
+                    <span class="mood-emoji">{{ m.emoji }}</span>
+                    <span class="mood-text">{{ m.text }}</span>
+                    {% if m.is_active %}<span class="mood-active">● 使用中</span>{% endif %}
+                    <div class="mood-actions">
+                        {% if not m.is_active %}
+                        <form method="POST" action="{{ url_for('admin_activate_mood', mood_id=m.id) }}" style="display:inline">
+                            <button type="submit" class="btn-sm-activate">激活</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('admin_delete_mood', mood_id=m.id) }}" style="display:inline">
+                            <button type="submit" class="btn-danger" style="padding:4px 10px;font-size:0.75rem">✕</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Guestbook -->
+    <div class="tab-panel" id="tab-guestbook">
+        {% if guestbook_entries %}
+        <div class="card">
+            <h3>💌 留言管理 ({{ total_guestbook }} 条)</h3>
+            <div class="gb-list">
+                {% for entry in guestbook_entries %}
+                <div class="gb-row-item">
+                    <div class="gb-row-avatar" style="background: {{ entry.avatar_color }}">{{ entry.nickname[0] }}</div>
+                    <div class="gb-row-content">
+                        <div class="gb-row-nick">{{ entry.nickname }}</div>
+                        <div class="gb-row-msg">{{ entry.message }}</div>
+                        <div class="gb-row-time">{{ entry.created_at[:16] }}</div>
+                    </div>
+                    <div class="gb-row-actions">
+                        <form method="POST" action="{{ url_for('admin_delete_guestbook', entry_id=entry.id) }}" onsubmit="return confirm('删除这条留言？')">
+                            <button type="submit" class="btn-danger" style="padding:4px 10px;font-size:0.75rem">删除</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:50px;color:var(--stone-400)">
+            <div style="font-size:42px;margin-bottom:10px">💌</div>
+            <p>还没有留言</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab: Settings -->
+    <div class="tab-panel" id="tab-settings">
+        <div class="card">
+            <h3>⚙️ 网站设置</h3>
+            <form method="POST" action="{{ url_for('admin_settings') }}">
+                <div class="form-group"><label>网站标题</label><input type="text" name="site_title" value="{{ site_title }}"></div>
+                <div class="form-group"><label>猫咪名字</label><input type="text" name="cat_name" value="{{ cat_name }}"></div>
+                <div class="form-group"><label>猫咪昵称</label><input type="text" name="cat_nickname" value="{{ cat_nickname }}"></div>
+                <div class="form-group"><label>副标题</label><input type="text" name="site_subtitle" value="{{ site_subtitle }}"></div>
+                <div class="form-group"><label>欢迎语</label><input type="text" name="welcome_message" value="{{ welcome_message }}"></div>
+                <div class="form-group"><label>背景音乐 URL（可选）</label><input type="url" name="bg_music_url" value="{{ bg_music_url }}" placeholder="https://...mp3"></div>
+                <div class="form-group"><label>主题色</label><input type="text" name="theme_color" value="{{ theme_color }}" placeholder="#f472b6"></div>
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" name="guestbook_enabled" id="gbEnabled" {% if guestbook_enabled == '1' %}checked{% endif %}>
+                    <label for="gbEnabled" style="cursor:pointer">启用留言板</label>
+                </div>
+                <div class="divider-line"></div>
+                <div class="form-group"><label>修改管理密码</label><input type="password" name="new_password" placeholder="留空不修改"><div class="hint">修改后请记住新密码</div></div>
+                <button type="submit" class="btn-primary">保存设置</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Photo Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h2>✏️ 编辑照片</h2>
+        <form method="POST" id="editForm">
+            <div class="form-group"><label>标题</label><input type="text" name="title" id="editTitle"></div>
+            <div class="form-group"><label>描述</label><textarea name="description" id="editDesc"></textarea></div>
+            <div class="form-group"><label>标签（逗号分隔）</label><input type="text" name="tags" id="editTags"></div>
+            <div class="form-group"><label>所属相册</label>
+                <select name="album_id" id="editAlbum">
+                    <option value="0">未分类</option>
+                    {% for album in albums %}
+                    <option value="{{ album.id }}">{{ album.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group"><label>排序权重</label><input type="text" name="sort_order" id="editSort"></div>
+            <div class="form-group checkbox-group">
+                <input type="checkbox" name="is_favorite" id="editFav">
+                <label for="editFav" style="margin:0;cursor:pointer">⭐ 设为精选</label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeEditModal()">取消</button>
+                <button type="submit" class="btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function switchTab(name) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Upload
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const previewList = document.getElementById('previewList');
+    const uploadMeta = document.getElementById('uploadMeta');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    ['dragenter','dragover'].forEach(e => { dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('dragover'); }); });
+    ['dragleave','drop'].forEach(e => { dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.remove('dragover'); }); });
+    dropZone.addEventListener('drop', e => { fileInput.files = e.dataTransfer.files; showPreviews(); });
+    fileInput.addEventListener('change', showPreviews);
+
+    function showPreviews() {
+        previewList.innerHTML = '';
+        if (fileInput.files.length > 0) {
+            uploadMeta.style.display = 'grid';
+            uploadBtn.disabled = false;
+            Array.from(fileInput.files).forEach((file, i) => {
+                if (!file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.innerHTML = `<img src="${e.target.result}">`;
+                    previewList.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        } else {
+            uploadMeta.style.display = 'none';
+            uploadBtn.disabled = true;
+        }
+    }
+
+    // Edit modal
+    function editPhoto(id, title, desc, tags, fav, sort, albumId) {
+        document.getElementById('editForm').action = '/admin/photo/' + id + '/update';
+        document.getElementById('editTitle').value = title || '';
+        document.getElementById('editDesc').value = desc || '';
+        document.getElementById('editTags').value = tags || '';
+        document.getElementById('editSort').value = sort || 0;
+        document.getElementById('editFav').checked = fav === 1;
+        document.getElementById('editAlbum').value = albumId || 0;
+        document.getElementById('editModal').classList.add('active');
+    }
+    function closeEditModal() { document.getElementById('editModal').classList.remove('active'); }
+    document.getElementById('editModal').addEventListener('click', e => { if (e.target === document.getElementById('editModal')) closeEditModal(); });
+
+    // Auto-hide flash
+    setTimeout(() => {
+        document.querySelectorAll('.flash').forEach(f => { f.style.transition = 'opacity 0.3s'; f.style.opacity = '0'; setTimeout(() => f.remove(), 300); });
+    }, 4000);
+</script>
+
+</body>
+</html>
